@@ -1,0 +1,81 @@
+plugins {
+    id 'java'
+}
+
+group   = 'com.pumapunku.pet'
+version = '1.0.0'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+// ─── Dependency versions ──────────────────────────────────────────────────────
+ext {
+    cucumberVersion   = '7.22.2'
+    restAssuredVersion = '5.5.1'
+    junitVersion      = '5.12.1'
+    jacksonVersion    = '2.19.0'
+    assertjVersion    = '3.27.3'
+    log4jVersion      = '2.24.3'
+}
+
+dependencies {
+
+    // ── Cucumber ──────────────────────────────────────────────────────────────
+    testImplementation "io.cucumber:cucumber-java:${cucumberVersion}"
+    testImplementation "io.cucumber:cucumber-junit-platform-engine:${cucumberVersion}"
+    testImplementation "io.cucumber:cucumber-picocontainer:${cucumberVersion}"
+
+    // ── JUnit 5 (platform launcher + engine) ─────────────────────────────────
+    testImplementation "org.junit.jupiter:junit-jupiter-api:${junitVersion}"
+    testImplementation "org.junit.platform:junit-platform-suite:1.12.1"
+    testRuntimeOnly    "org.junit.jupiter:junit-jupiter-engine:${junitVersion}"
+    testRuntimeOnly    "org.junit.platform:junit-platform-launcher:1.12.1"
+
+    // ── REST Assured ─────────────────────────────────────────────────────────
+    testImplementation "io.rest-assured:rest-assured:${restAssuredVersion}"
+    testImplementation "io.rest-assured:json-path:${restAssuredVersion}"
+    testImplementation "io.rest-assured:xml-path:${restAssuredVersion}"
+
+    // ── JSON / Serialization ─────────────────────────────────────────────────
+    testImplementation "com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}"
+    testImplementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:${jacksonVersion}"
+
+    // ── Assertions ────────────────────────────────────────────────────────────
+    testImplementation "org.assertj:assertj-core:${assertjVersion}"
+
+    // ── Database (JDBC driver for PostgreSQL validation steps) ────────────────
+    testImplementation 'org.postgresql:postgresql:42.7.5'
+
+    // ── Logging ───────────────────────────────────────────────────────────────
+    testImplementation "org.apache.logging.log4j:log4j-core:${log4jVersion}"
+    testImplementation "org.apache.logging.log4j:log4j-slf4j2-impl:${log4jVersion}"
+}
+
+// ─── Test task ────────────────────────────────────────────────────────────────
+test {
+    useJUnitPlatform()
+
+    // Forward -Penv=<environment> to the JVM so EnvConfig picks the right .properties file.
+    // Individual properties can still be overridden with -DBASE_URL=... etc.
+    // Usage:
+    //   ./gradlew test                  → loads environments/local.properties
+    //   ./gradlew test -Penv=staging    → loads environments/staging.properties
+    systemProperty 'env', project.findProperty('env') ?: 'local'
+
+    // Tag filter: ./gradlew test -Dcucumber.filter.tags="@smoke"
+    // Defaults to "not @skip" if no tag is provided
+    def tags = System.getProperty('cucumber.filter.tags', 'not @skip')
+    systemProperty 'cucumber.filter.tags', tags
+
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        showStandardStreams = true
+    }
+}
